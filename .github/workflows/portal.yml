@@ -1,0 +1,31 @@
+# Publica o portal ADMINISTRADOR: monta o DATACON (repositório nexumrh/datacon) no modo portal "admin".
+name: Portal
+on:
+  push: { branches: [main] }
+  workflow_dispatch:
+  schedule: [{ cron: '37 9 * * *' }]
+permissions: { contents: read, pages: write, id-token: write }
+concurrency: { group: pages, cancel-in-progress: true }
+jobs:
+  publicar:
+    runs-on: ubuntu-latest
+    environment: { name: github-pages, url: "${{ steps.deploy.outputs.page_url }}" }
+    steps:
+      - uses: actions/checkout@v4
+        with: { repository: nexumrh/datacon, path: datacon }
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - name: Montar o portal
+        working-directory: datacon/web
+        env:
+          VITE_BASE: /administrador/
+          VITE_PORTAL: admin
+          VITE_SERVIDOR_URL: "${{ vars.SERVIDOR_URL || 'https://datacon.nexumrh1.workers.dev' }}"
+        run: |
+          npm ci && npx tsc -p tsconfig.json --noEmit && npx vite build --mode pages
+          sed -i 's#<title>[^<]*</title>#<title>DATACON ADMINISTRADOR</title>#' dist/index.html dist/404.html
+          sed -i 's#"name": *"DATACON"#"name": "DATACON ADMINISTRADOR"#; s#"short_name": *"DATACON"#"short_name": "ADMINISTRADOR"#' dist/manifest.webmanifest
+      - uses: actions/upload-pages-artifact@v3
+        with: { path: datacon/web/dist }
+      - id: deploy
+        uses: actions/deploy-pages@v4
