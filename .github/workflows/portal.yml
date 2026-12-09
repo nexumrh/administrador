@@ -3,7 +3,7 @@ name: Portal
 on:
   push: { branches: [main] }
   workflow_dispatch:
-  schedule: [{ cron: '37 9 * * *' }]
+  schedule: [{ cron: '23 * * * *' }]
 permissions: { contents: read, pages: write, id-token: write }
 concurrency: { group: pages, cancel-in-progress: true }
 jobs:
